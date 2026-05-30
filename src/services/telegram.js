@@ -101,8 +101,8 @@ export const sendTestNotification = async () => {
   const message = `
 ✅ *Playstation99 GameZone ERP*
 ━━━━━━━━━━━━━━━━━━━━
-🤖 Bot muvaffaqiyatli ulandi\\!
-📱 Endi barcha seans yakunlari shu yerga xabar sifatida keladi\\.
+🤖 Bot muvaffaqiyatli ulandi!
+📱 Endi barcha seans yakunlari shu yerga xabar sifatida keladi.
 ━━━━━━━━━━━━━━━━━━━━
   `.trim()
 
@@ -115,13 +115,13 @@ export const sendTestNotification = async () => {
           body: JSON.stringify({
             chat_id: chatId,
             text: message,
-            parse_mode: 'MarkdownV2'
+            parse_mode: 'Markdown'
           })
         }).then(r => r.json())
       )
     )
-    const allOk = responses.every(r => r.ok)
-    return { success: allOk, responses }
+    const anyOk = responses.some(r => r.ok)
+    return { success: anyOk, responses }
   } catch (err) {
     return { success: false, error: err.message }
   }

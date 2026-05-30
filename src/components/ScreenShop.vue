@@ -181,6 +181,7 @@ export default {
     }
 
     const getProductEmoji = (name) => {
+      if (!name) return '🥤'
       const lower = name.toLowerCase()
       if (lower.includes('coke') || lower.includes('coca')) return '🥤'
       if (lower.includes('red bull')) return '⚡'
@@ -191,6 +192,7 @@ export default {
     }
 
     const getGraphicClass = (product) => {
+      if (!product || !product.name) return 'graphic-default'
       const lower = product.name.toLowerCase()
       if (lower.includes('coke') || lower.includes('coca')) return 'graphic-coke'
       if (lower.includes('red bull')) return 'graphic-redbull'

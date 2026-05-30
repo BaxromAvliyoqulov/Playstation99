@@ -26,137 +26,127 @@
     </section>
 
     <!-- Consoles Grid -->
+    <!-- Consoles Grid (Premium Dark Dashboard) -->
     <main class="console-grid">
       <div 
         v-for="ps in state.playstations" 
         :key="ps.id"
-        class="console-card"
+        class="premium-console-card"
         :class="ps.status === 'active' ? 'card-active' : 'card-empty'"
         :style="{ 
-          '--accent-color': getConsoleAccent(ps.id).color,
-          '--accent-rgb': getConsoleAccent(ps.id).rgb
+          '--accent-color': getConsoleAccent(ps).color,
+          '--accent-rgb': getConsoleAccent(ps).rgb
         }"
       >
-        <!-- Card Header -->
-        <div class="card-header">
-          <div class="header-main-info">
-            <span class="console-name">{{ ps.name }}</span>
-            <span class="console-type">{{ ps.type }}</span>
-          </div>
-          <span class="options-dots">•••</span>
+        <!-- RIGHT 50%: The Image & Glow Blend -->
+        <div class="card-art-zone">
+           <div class="circuit-bg"></div>
+           <img :src="getConsoleImage(ps.type)" :alt="ps.type" class="console-img" />
+           <div class="cyber-glow"></div>
         </div>
 
-        <!-- ACTIVE STATE -->
-        <div v-if="ps.status === 'active'" class="active-content">
-          <!-- Timer Display (Large, with superscript seconds like image) -->
-          <div class="timer-section">
-            <div class="timer-digits">
-              <span class="digits-main">{{ getSplitTime(ps).main }}</span>
-              <span class="digits-sec">{{ getSplitTime(ps).sec }}</span>
+        <!-- Options Dots -->
+        <span class="options-dots">•••</span>
+
+        <!-- LEFT 60%: UI Content -->
+        <div class="card-content-zone">
+          <div class="card-header-top">
+             <h2 class="console-title">{{ ps.name }}</h2>
+             <span class="console-subtitle">{{ ps.type }}</span>
+          </div>
+
+          <!-- Empty State -->
+          <template v-if="ps.status === 'empty'">
+            <div class="status-badge empty-badge">
+              <span class="glow-dot"></span>
+              <span>TAYYOR / BO'SH</span>
             </div>
-            <div class="timer-lbl">
-              {{ ps.timeLimitMinutes ? 'Qolgan vaqt' : 'Faoliyat vaqti' }}
+
+            <div class="tariff-row">
+              <span class="tariff-lbl">Tarif</span>
+              <span class="tariff-val">{{ formatCurrency(getRateForType(ps.type)) }} UZS/soat</span>
             </div>
-          </div>
 
-          <!-- Accent colored active pill status -->
-          <div class="active-status-pill">
-            <span class="pill-dot"></span>
-            <span class="pill-text">🕹️ FAOL</span>
-            <span class="pill-info-label" v-if="ps.timeLimitMinutes">Limitli</span>
-            <span class="pill-info-label" v-else>Cheksiz</span>
-          </div>
-
-          <!-- Visual Progress Bar (A glowing neon progress bar matching the image style) -->
-          <div class="progress-bar-container">
-            <div 
-              class="progress-bar-fill"
-              :style="{ width: getProgressPercent(ps) + '%' }"
-              :class="{ 'pulse-bar': !ps.timeLimitMinutes }"
-            ></div>
-          </div>
-
-          <!-- Cost Accumulator -->
-          <div class="cost-section">
-            <span class="cost-label">Joriy hisob:</span>
-            <span class="cost-value">{{ formatCurrency(getSessionCost(ps)) }} UZS</span>
-          </div>
-
-          <!-- Attached snacks -->
-          <div class="attached-snacks">
-            <div v-if="ps.snacks.length > 0" class="snacks-list">
-              <span 
-                v-for="snack in ps.snacks" 
-                :key="snack.id" 
-                class="snack-tag"
-              >
-                {{ getSnackEmoji(snack.name) }} {{ snack.qty }}x
-              </span>
+            <div class="time-selector">
+              <button 
+                @click="setQuickMode(ps.id, null)" 
+                class="time-btn" 
+                :class="{ active: selectedModes[ps.id] === null }"
+              >Open Time</button>
+              <button 
+                @click="setQuickMode(ps.id, 60)" 
+                class="time-btn" 
+                :class="{ active: selectedModes[ps.id] === 60 }"
+              >1 soat</button>
+              <button 
+                @click="setQuickMode(ps.id, 120)" 
+                class="time-btn" 
+                :class="{ active: selectedModes[ps.id] === 120 }"
+              >2 soat</button>
             </div>
-            <div v-else class="snacks-empty">Mahsulot biriktirilmagan</div>
-          </div>
 
-          <!-- Alert Tooltip ending soon -->
-          <div v-if="isEndingSoon(ps)" class="alert-tooltip animate-pulse-glow">
-            ⚠️ Vaqt tugayapti!
-          </div>
-
-          <!-- Actions -->
-          <div class="card-actions">
-            <button @click="handleStopClick(ps)" class="btn-card btn-stop">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="btn-svg-icon"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect></svg>
-              <span>Stop</span>
+            <button @click="startQuickSession(ps.id)" class="btn-primary-start">
+              <span class="start-icon">▶</span>
+              <span>Start seans</span>
             </button>
-            <button @click="goToShopForConsole(ps.id)" class="btn-card btn-add-shop">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="btn-svg-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              <span>Do'kon</span>
-            </button>
-          </div>
-        </div>
+          </template>
 
-        <!-- EMPTY STATE -->
-        <div v-else class="empty-content">
-          <!-- Empty Card Status Pill -->
-          <div class="empty-status-pill">
-            <span class="pill-dot empty-dot-glow"></span>
-            <span>TAYYOR / BO'SH</span>
-          </div>
+          <!-- Active State -->
+          <template v-else>
+            <div class="status-badge active-badge">
+              <span class="glow-dot active-dot-color"></span>
+              <span>🕹️ FAOL</span>
+              <span class="limit-lbl" v-if="ps.timeLimitMinutes">| Limitli</span>
+            </div>
 
-          <div class="rate-info-box">
-            <span class="rate-lbl">Tarif</span>
-            <span class="rate-val">{{ formatCurrency(getRateForType(ps.type)) }} UZS/soat</span>
-          </div>
+            <div class="active-timer">
+               <div class="timer-digits">
+                 <span class="digits-main">{{ getSplitTime(ps).main }}</span>
+                 <span class="digits-sec">{{ getSplitTime(ps).sec }}</span>
+               </div>
+               <div class="timer-lbl">{{ ps.timeLimitMinutes ? 'Qolgan vaqt' : 'O\'ynalmoqda' }}</div>
+            </div>
 
-          <!-- Quick Actions Selector (Dark theme segmented controller) -->
-          <div class="quick-timer-selector">
-            <button 
-              @click="setQuickMode(ps.id, null)" 
-              class="time-btn" 
-              :class="{ active: selectedModes[ps.id] === null }"
-            >
-              Open Time
-            </button>
-            <button 
-              @click="setQuickMode(ps.id, 60)" 
-              class="time-btn" 
-              :class="{ active: selectedModes[ps.id] === 60 }"
-            >
-              1 soat
-            </button>
-            <button 
-              @click="setQuickMode(ps.id, 120)" 
-              class="time-btn" 
-              :class="{ active: selectedModes[ps.id] === 120 }"
-            >
-              2 soat
-            </button>
-          </div>
+            <!-- Glowing Neon Progress Bar -->
+            <div class="progress-bar-container">
+              <div 
+                class="progress-bar-fill"
+                :style="{ width: getProgressPercent(ps) + '%' }"
+                :class="{ 'pulse-bar': !ps.timeLimitMinutes }"
+              ></div>
+            </div>
 
-          <!-- Action -->
-          <button @click="startQuickSession(ps.id)" class="btn-start-action">
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="btn-svg-icon"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-            <span>Start seans</span>
-          </button>
+            <div class="tariff-row active-cost-row">
+              <span class="tariff-lbl">Joriy hisob:</span>
+              <span class="tariff-val text-accent">{{ formatCurrency(getSessionCost(ps)) }} UZS</span>
+            </div>
+
+            <!-- Attached snacks -->
+            <div class="attached-snacks mt-1">
+              <div v-if="ps.snacks.length > 0" class="snacks-list">
+                <span 
+                  v-for="snack in ps.snacks" 
+                  :key="snack.id" 
+                  class="snack-tag"
+                >
+                  {{ getSnackEmoji(snack.name) }} {{ snack.qty }}x
+                </span>
+              </div>
+            </div>
+
+            <div class="active-actions mt-auto">
+              <button @click="handleStopClick(ps)" class="btn-action-stop">
+                <span>■ Stop</span>
+              </button>
+              <button @click="goToShopForConsole(ps.id)" class="btn-action-shop">
+                <span>🛒 Do'kon</span>
+              </button>
+            </div>
+            
+            <div v-if="isEndingSoon(ps)" class="alert-tooltip animate-pulse-glow">
+              ⚠️ Vaqt tugayapti!
+            </div>
+          </template>
         </div>
       </div>
     </main>
@@ -323,15 +313,30 @@ export default {
     })
 
     // Console distinct accent colors matching the premium widget style
-    const getConsoleAccent = (id) => {
-      const accents = {
+    const getConsoleAccent = (ps) => {
+      const fixedAccents = {
         ps5_01: { color: '#FFD700', rgb: '255, 215, 0' }, // Gold
         ps4_01: { color: '#FF3B30', rgb: '255, 59, 48' },  // Neon Red
         ps4_02: { color: '#007AFF', rgb: '0, 122, 255' },  // Neon Blue
         ps3_01: { color: '#30D158', rgb: '48, 209, 88' },  // Neon Yashil (Green)
         ps3_02: { color: '#FF9500', rgb: '255, 149, 0' }   // Neon Orange
       }
-      return accents[id] || { color: '#FFD700', rgb: '255, 215, 0' }
+      if (fixedAccents[ps.id]) return fixedAccents[ps.id]
+      
+      // Fallback for dynamically added consoles
+      if (ps.type === 'PS5') return { color: '#FFD700', rgb: '255, 215, 0' }
+      if (ps.type === 'PS4') return { color: '#007AFF', rgb: '0, 122, 255' } // Default blue for new PS4
+      if (ps.type === 'PS3') return { color: '#30D158', rgb: '48, 209, 88' } // Default green for new PS3
+      
+      return { color: '#FFD700', rgb: '255, 215, 0' }
+    }
+
+    const getConsoleImage = (type) => {
+      const lower = type?.toLowerCase() || ''
+      if (lower === 'ps5') return '/images/ps5.jpg'
+      if (lower === 'ps4') return '/images/ps4.png'
+      if (lower === 'ps3') return '/images/ps3.jpg'
+      return `/images/${lower}.png`
     }
 
     const formatCurrency = (value) => {
@@ -410,7 +415,7 @@ export default {
       stopModal.playCost = playCost
       stopModal.snacksCost = snacksCost
       stopModal.totalCost = playCost + snacksCost
-      stopModal.accent = getConsoleAccent(ps.id)
+      stopModal.accent = getConsoleAccent(ps)
       stopModal.show = true
     }
 
@@ -447,6 +452,7 @@ export default {
       quickStart,
       quickStop,
       getConsoleAccent,
+      getConsoleImage,
       getRateForType,
       getSessionCost,
       formatCurrency,
@@ -591,67 +597,253 @@ export default {
   margin-top: 4px;
 }
 
-/* Base Card Style (Minimalist dark widget from reference image) */
-.console-card {
-  background: #111217; /* Solid matte black/charcoal */
-  border-radius: 28px;
-  padding: 18px;
+/* Premium Console Card */
+.premium-console-card {
+  background: #0B0B0B; /* Pitch black */
+  border-radius: 24px;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  min-height: 220px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-console-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.08);
+}
+
+/* Right 50%: Art Zone */
+.card-art-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cyber-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgba(11,11,11,1) 0%, rgba(var(--accent-rgb), 0.1) 50%, rgba(var(--accent-rgb), 0.2) 100%);
+  mix-blend-mode: overlay;
+  z-index: 3;
+}
+
+.circuit-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.2) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+  z-index: 1;
+}
+
+.console-img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 2;
+  opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.1) 20%, black 60%, black 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.1) 20%, black 60%, black 100%);
+}
+
+/* Options Dots */
+.options-dots {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: #71717A;
+  font-size: 22px;
+  line-height: 0.5;
+  cursor: pointer;
+  z-index: 10;
+  letter-spacing: 2px;
+}
+
+/* Left 60%: Content Zone */
+.card-content-zone {
+  width: 60%;
+  padding: 24px;
   display: flex;
   flex-direction: column;
+  z-index: 2;
   position: relative;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(var(--accent-rgb), 0.06);
-  border: 1.5px solid rgba(var(--accent-rgb), 0.15);
-  color: #FFFFFF;
-  min-height: 254px;
 }
 
-.console-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(var(--accent-rgb), 0.45);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(var(--accent-rgb), 0.18);
+/* Header */
+.card-header-top {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
 }
 
-/* Card Header */
-.card-header {
+.console-title {
+  font-family: var(--font-header);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  color: var(--accent-color);
+  text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3);
+  margin: 0;
+}
+
+.console-subtitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #A1A1AA;
+  letter-spacing: 0.5px;
+  margin-top: -2px;
+}
+
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 20px;
+  padding: 6px 14px;
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 20px;
+}
+
+.empty-badge {
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.05);
+  color: var(--accent-color);
+}
+
+.active-badge {
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--accent-color);
+}
+
+.glow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-color);
+  box-shadow: 0 0 8px var(--accent-color);
+}
+
+.active-dot-color {
+  background-color: var(--accent-color);
+  box-shadow: 0 0 8px var(--accent-color);
+}
+
+.limit-lbl {
+  opacity: 0.6;
+  margin-left: 2px;
+}
+
+/* Tariff Row */
+.tariff-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  background: #17171A; /* Sleek dark gray */
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
 }
 
-.header-main-info {
+.tariff-lbl {
+  color: #71717A;
+  font-weight: 600;
+}
+
+.tariff-val {
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 13px;
+  font-family: var(--font-header);
+}
+
+.text-accent {
+  color: var(--accent-color);
+  text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.4);
+}
+
+/* Time Selector */
+.time-selector {
+  display: flex;
+  background: #0B0B0B;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  margin-bottom: 24px;
+  gap: 4px;
+}
+
+.time-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #71717A;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 10px 0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.time-btn.active {
+  background: #18181B;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Start Button */
+.btn-primary-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent-color);
+  color: #000000;
+  font-family: var(--font-header);
+  font-weight: 900;
+  font-size: 14px;
+  padding: 14px;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(var(--accent-rgb), 0.3);
+  margin-top: auto;
+}
+
+.btn-primary-start:active {
+  transform: scale(0.98);
+}
+
+.start-icon {
+  font-size: 10px;
+}
+
+/* Active State Styles */
+.active-timer {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.console-name {
-  font-family: var(--font-header);
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: -0.2px;
-  color: var(--accent-color);
-  text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.15);
-}
-
-.console-type {
-  font-size: 10px;
-  font-weight: 800;
-  color: #9CA3AF;
-  letter-spacing: 0.5px;
-}
-
-.options-dots {
-  color: #4C505C;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-/* Active State Card Timer */
-.timer-section {
-  text-align: left;
-  margin: 8px 0 12px;
+  margin-bottom: 12px;
 }
 
 .timer-digits {
@@ -660,18 +852,17 @@ export default {
   display: flex;
   align-items: flex-start;
   color: var(--accent-color);
-  text-shadow: 0 0 12px rgba(var(--accent-rgb), 0.35);
+  text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.4);
 }
 
 .digits-main {
-  font-size: 36px;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -1px;
 }
 
 .digits-sec {
-  font-size: 16px;
-  margin-top: 1px;
+  font-size: 14px;
   margin-left: 2px;
   color: rgba(255, 255, 255, 0.8);
   font-weight: 700;
@@ -680,94 +871,37 @@ export default {
 .timer-lbl {
   font-size: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #8E929E;
-  margin-top: 4px;
-  font-weight: 600;
-}
-
-/* Accent status pill */
-.active-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(var(--accent-rgb), 0.12);
-  border-radius: 12px;
-  padding: 4px 10px;
-  margin-bottom: 12px;
-  align-self: flex-start;
-}
-
-.pill-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: var(--accent-color);
-  box-shadow: 0 0 6px var(--accent-color);
-}
-
-.pill-text {
-  font-size: 9px;
+  color: #71717A;
   font-weight: 700;
-  color: var(--accent-color);
+  margin-top: 4px;
+  letter-spacing: 0.5px;
 }
 
-.pill-info-label {
-  font-size: 8px;
-  font-weight: 500;
-  color: #FFFFFF;
-  opacity: 0.6;
-  border-left: 1px solid rgba(255, 255, 255, 0.15);
-  padding-left: 6px;
-  margin-left: 2px;
-}
-
-/* Glowing Neon Progress Bar */
+/* Progress bar */
 .progress-bar-container {
-  height: 6px;
-  background: #20222A;
-  border-radius: 4px;
-  overflow: hidden;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 2px;
   margin-bottom: 12px;
+  overflow: hidden;
 }
 
 .progress-bar-fill {
   height: 100%;
-  background-color: var(--accent-color);
+  background: var(--accent-color);
   box-shadow: 0 0 8px var(--accent-color);
-  border-radius: 4px;
-  transition: width 0.5s ease-out;
+  border-radius: 2px;
+  transition: width 0.5s linear;
 }
 
 .pulse-bar {
   animation: pulseGlow 1.5s infinite ease-in-out;
 }
 
-/* Cost Accumulator */
-.cost-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  padding-bottom: 8px;
-}
-
-.cost-label {
-  color: #8E929E;
-}
-
-.cost-value {
-  font-weight: 700;
-  font-family: var(--font-header);
-  color: var(--accent-color);
-}
-
-/* Attached snacks */
+/* Snacks */
 .attached-snacks {
   font-size: 9px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .snacks-list {
@@ -777,176 +911,60 @@ export default {
 }
 
 .snack-tag {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.03);
-  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px 6px;
   border-radius: 8px;
+  color: #D4D4D8;
   font-weight: 600;
-  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.snacks-empty {
-  color: #4C505C;
-  font-style: italic;
-}
+.mt-1 { margin-top: 4px; }
+.mt-auto { margin-top: auto; }
 
-/* Alert Tooltip ending soon */
-.alert-tooltip {
-  position: absolute;
-  top: 40px;
-  right: 12px;
-  font-size: 8px;
-  font-weight: 700;
-  background: var(--accent-rose);
-  color: white;
-  padding: 3px 8px;
-  border-radius: 6px;
-  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
-}
-
-/* Actions inside Card */
-.card-actions {
+/* Active Actions */
+.active-actions {
   display: flex;
-  gap: 6px;
-  margin-top: auto;
+  gap: 8px;
 }
 
-.btn-card {
+.btn-action-stop, .btn-action-shop {
   flex: 1;
   font-family: var(--font-header);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 11px;
-  padding: 8px 12px;
+  padding: 10px;
+  border-radius: 12px;
   border: none;
-  border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
 }
 
-.btn-stop {
-  background: rgba(255, 59, 48, 0.1);
-  color: #FF3B30;
-  border: 1px solid rgba(255, 59, 48, 0.15);
-}
-.btn-stop:hover {
-  background: #FF3B30;
-  color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(255, 59, 48, 0.25);
+.btn-action-stop {
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
+  border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.btn-add-shop {
+.btn-action-shop {
   background: rgba(255, 255, 255, 0.05);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
-.btn-add-shop:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.25);
-}
 
-/* EMPTY STATE CARD UI */
-.empty-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(var(--accent-rgb), 0.08);
-  border-radius: 12px;
-  padding: 4px 10px;
-  margin-top: 6px;
-  margin-bottom: 16px;
-  align-self: flex-start;
-  font-size: 9px;
+/* Tooltip */
+.alert-tooltip {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-size: 8px;
   font-weight: 800;
-  color: var(--accent-color);
-  border: 1px solid rgba(var(--accent-rgb), 0.18);
-}
-
-.empty-dot-glow {
-  background-color: var(--accent-color);
-  box-shadow: 0 0 8px var(--accent-color);
-}
-
-.rate-info-box {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  margin-bottom: 16px;
-  background: rgba(255, 255, 255, 0.02);
-  padding: 8px 10px;
-  border-radius: 10px;
-}
-
-.rate-lbl {
-  color: #8E929E;
-}
-
-.rate-val {
-  font-weight: 700;
-  font-family: var(--font-header);
-}
-
-.quick-timer-selector {
-  display: flex;
-  gap: 4px;
-  background: #0E0F12;
-  padding: 3px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  margin-bottom: 16px;
-}
-
-.time-btn {
-  flex: 1;
-  font-size: 9px;
-  font-weight: 600;
-  padding: 7px 8px;
-  border: none;
-  background: transparent;
-  color: #8E929E;
+  background: #EF4444;
+  color: white;
+  padding: 4px 8px;
   border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.time-btn.active {
-  background: var(--accent-color);
-  color: #FFFFFF;
-  font-weight: 850;
-  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.25);
-}
-
-.btn-start-action {
-  font-family: var(--font-header);
-  font-weight: 900;
-  font-size: 12px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 12px;
-  background: var(--accent-color);
-  color: #FFFFFF;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.25);
-  margin-top: auto;
-  letter-spacing: 0.2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.btn-start-action:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
-}
-
-.btn-start-action:active {
-  transform: translateY(1px);
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
 }
 
 /* CUSTOM RECEIPT MODAL BACKDROP */

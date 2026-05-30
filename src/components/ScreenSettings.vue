@@ -10,74 +10,43 @@
       </div>
     </header>
 
-    <!-- SECTION 1: KONSOL TARIFLARI -->
+    <!-- SECTION 1: KONSOL BOSHQARUVI -->
     <section class="settings-section">
-      <h2 class="section-title">🎮 Konsol Tariflari (Soatbay)</h2>
+      <h2 class="section-title">🕹️ Konsollarni Boshqarish</h2>
       
-      <div class="settings-list">
-        <!-- PS5 Row -->
-        <div class="setting-row-item">
-          <div class="item-meta">
-            <span class="row-icon">⚡</span>
-            <div>
-              <span class="row-title">PS5 Tarifi</span>
-              <span class="row-desc">Joriy: {{ formatCurrency(state.settings.rates.PS5) }} UZS/soat</span>
+      <!-- List existing consoles -->
+      <div class="inventory-table-container mb-3">
+        <div v-for="ps in state.playstations" :key="ps.id" class="inventory-row">
+          <div class="inv-meta">
+            <span class="inv-emoji">{{ ps.type === 'PS5' ? '⚡' : ps.type === 'PS4' ? '🔵' : '⚪' }}</span>
+            <div class="inv-details">
+              <span class="inv-name">{{ ps.name }}</span>
+              <span class="inv-stock">Tur: {{ ps.type }} | Tarif: {{ formatCurrency(getRateForType(ps.type)) }} UZS</span>
             </div>
           </div>
-          <div class="row-input-group">
-            <input 
-              v-model.number="ratesForm.PS5" 
-              type="number" 
-              placeholder="Tarif" 
-              class="setting-input"
-            />
-            <button @click="saveRate('PS5')" class="btn btn-primary btn-sm btn-save">Saqlash</button>
-          </div>
-        </div>
-
-        <!-- PS4 Row -->
-        <div class="setting-row-item">
-          <div class="item-meta">
-            <span class="row-icon">🔵</span>
-            <div>
-              <span class="row-title">PS4 Tarifi</span>
-              <span class="row-desc">Joriy: {{ formatCurrency(state.settings.rates.PS4) }} UZS/soat</span>
-            </div>
-          </div>
-          <div class="row-input-group">
-            <input 
-              v-model.number="ratesForm.PS4" 
-              type="number" 
-              placeholder="Tarif" 
-              class="setting-input"
-            />
-            <button @click="saveRate('PS4')" class="btn btn-primary btn-sm btn-save">Saqlash</button>
-          </div>
-        </div>
-
-        <!-- PS3 Row -->
-        <div class="setting-row-item">
-          <div class="item-meta">
-            <span class="row-icon">⚪</span>
-            <div>
-              <span class="row-title">PS3 Tarifi</span>
-              <span class="row-desc">Joriy: {{ formatCurrency(state.settings.rates.PS3) }} UZS/soat</span>
-            </div>
-          </div>
-          <div class="row-input-group">
-            <input 
-              v-model.number="ratesForm.PS3" 
-              type="number" 
-              placeholder="Tarif" 
-              class="setting-input"
-            />
-            <button @click="saveRate('PS3')" class="btn btn-primary btn-sm btn-save">Saqlash</button>
+          <div class="inv-actions">
+            <button v-if="ps.status === 'empty'" @click="deletePlaystation(ps.id)" class="inv-btn inv-btn-delete" title="O'chirish">🗑️</button>
+            <span v-else class="status-badge-active">Faol</span>
           </div>
         </div>
       </div>
 
+      <!-- Add New PS Form -->
+      <h3 class="subsection-title mt-2">Yangi konsol qo'shish</h3>
+      <div class="add-ps-form">
+        <div class="form-row-2">
+          <input v-model="newPs.name" placeholder="Nomi (masalan: PS5 VIP)" class="form-input" />
+          <select v-model="newPs.type" class="form-input form-select">
+            <option value="PS5">PS5 ({{ formatCurrency(state.settings.rates.PS5) }} UZS)</option>
+            <option value="PS4">PS4 ({{ formatCurrency(state.settings.rates.PS4) }} UZS)</option>
+            <option value="PS3">PS3 ({{ formatCurrency(state.settings.rates.PS3) }} UZS)</option>
+          </select>
+        </div>
+        <button @click="handleAddPlaystation" class="btn btn-primary w-full mt-2">Qo'shish</button>
+      </div>
+
       <!-- Global alert minutes setting -->
-      <div class="global-setting-item">
+      <div class="global-setting-item mt-3">
         <label for="warn-minutes" class="global-lbl">Ogohlantirish (daqiqa oldin):</label>
         <div class="row-input-group">
           <input 
@@ -167,19 +136,6 @@
           </select>
         </div>
 
-        <!-- Simulated Upload Button -->
-        <div class="form-group">
-          <label class="form-label">Rasm Yuklash</label>
-          <button 
-            type="button" 
-            @click="simulateUpload" 
-            class="btn btn-outline w-full upload-btn"
-            :class="{ 'upload-success': uploadStatus === 'Yuklandi!' }"
-          >
-            {{ uploadStatus === 'Yuklandi!' ? '✅ Rasm muvaffaqiyatli yuklandi' : '📁 Rasm tanlash (JPEG, PNG)' }}
-          </button>
-        </div>
-
         <button type="submit" class="btn btn-success w-full mt-2">
           Qo'shish
         </button>
@@ -225,6 +181,16 @@
         </button>
       </div>
     </section>
+
+    <!-- SECTION 5: TIZIMNI TOZALASH -->
+    <section class="settings-section section-danger">
+      <h2 class="section-title text-danger">⚠️ Tizimni Tozalash</h2>
+      <p class="danger-desc">Dasturni mijozga topshirishdan oldin barcha test ma'lumotlarini (daromadlar, faol seanslar) tozalash.</p>
+      
+      <button @click="handleReset" class="btn btn-danger w-full mt-2">
+        Barcha ma'lumotlarni o'chirish
+      </button>
+    </section>
   </div>
 </template>
 
@@ -236,13 +202,11 @@ import { sendTestNotification } from '../services/telegram.js'
 export default {
   name: 'ScreenSettings',
   setup() {
-    const { state, updateConsoleRate, updateProductPrice, deleteProduct, addProduct } = useAppStore()
+    const { state, getRateForType, updateConsoleRate, updateProductPrice, deleteProduct, addProduct, addPlaystation, deletePlaystation, resetSystem } = useAppStore()
 
-    // Initialize forms
-    const ratesForm = reactive({
-      PS5: state.settings.rates.PS5,
-      PS4: state.settings.rates.PS4,
-      PS3: state.settings.rates.PS3
+    const newPs = reactive({
+      name: '',
+      type: 'PS5'
     })
 
     const productPriceForm = reactive({})
@@ -264,13 +228,12 @@ export default {
       category: 'drinks'
     })
 
-    const uploadStatus = ref('Tanlanmagan')
-
     const formatCurrency = (value) => {
       return new Intl.NumberFormat('uz-UZ').format(value)
     }
 
     const getProductEmoji = (name) => {
+      if (!name) return '🥤'
       const lower = name.toLowerCase()
       if (lower.includes('coke') || lower.includes('coca')) return '🥤'
       if (lower.includes('red bull')) return '⚡'
@@ -280,21 +243,19 @@ export default {
       return '🥤'
     }
 
-    const saveRate = (type) => {
-      updateConsoleRate(type, ratesForm[type])
-      alert(`Konsol tarifi muvaffaqiyatli yangilandi: ${ratesForm[type]} UZS`)
+    const handleAddPlaystation = () => {
+      if (!newPs.name) {
+        alert("Konsol nomini kiriting")
+        return
+      }
+      addPlaystation(newPs.name, newPs.type)
+      newPs.name = ''
+      alert("Konsol muvaffaqiyatli qo'shildi!")
     }
 
     const saveProductPrice = (productId) => {
       updateProductPrice(productId, productPriceForm[productId])
       alert('Tovar narxi yangilandi!')
-    }
-
-    const simulateUpload = () => {
-      uploadStatus.value = 'Yuklanmoqda...'
-      setTimeout(() => {
-        uploadStatus.value = 'Yuklandi!'
-      }, 1000)
     }
 
     const handleAddNewProduct = () => {
@@ -305,7 +266,6 @@ export default {
       newProduct.price = null
       newProduct.stock = null
       newProduct.category = 'drinks'
-      uploadStatus.value = 'Tanlanmagan'
       
       alert('Yangi tovar muvaffaqiyatli qo\'shildi!')
     }
@@ -330,23 +290,31 @@ export default {
       }
     }
 
+    const handleReset = () => {
+      const isConfirmed = confirm("Diqqat! Barcha test ma'lumotlari, seanslar va daromadlar o'chib ketadi. Buni ortga qaytarib bo'lmaydi! Davom etamizmi?")
+      if (isConfirmed) {
+        resetSystem()
+      }
+    }
+
     return {
       state,
-      ratesForm,
+      newPs,
       productPriceForm,
       newProduct,
-      uploadStatus,
       botTesting,
       botTestResult,
       botStatus,
       formatCurrency,
       getProductEmoji,
-      saveRate,
+      getRateForType,
+      handleAddPlaystation,
+      deletePlaystation,
       saveProductPrice,
       deleteProduct,
-      simulateUpload,
       handleAddNewProduct,
-      testBotConnection
+      testBotConnection,
+      handleReset
     }
   }
 }
@@ -639,22 +607,6 @@ export default {
   cursor: pointer;
 }
 
-.upload-btn {
-  font-family: var(--font-body);
-  font-weight: 600;
-  padding: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px dashed var(--text-tertiary);
-  font-size: 11px;
-}
-
-.upload-success {
-  border: 1px solid var(--accent-emerald);
-  background: var(--accent-emerald-light);
-  color: var(--accent-emerald-dark);
-}
-
 .mt-2 {
   margin-top: 8px;
 }
@@ -777,5 +729,62 @@ export default {
 .btn-test-bot:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+
+.mb-3 {
+  margin-bottom: 12px;
+}
+.mt-3 {
+  margin-top: 12px;
+}
+.status-badge-active {
+  font-size: 9px;
+  background: var(--accent-emerald-light);
+  color: var(--accent-emerald-dark);
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.subsection-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+/* System Reset Section */
+.section-danger {
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  background: #FEF2F2;
+}
+
+.text-danger {
+  color: #DC2626;
+  border-bottom-color: rgba(220, 38, 38, 0.2);
+}
+
+.danger-desc {
+  font-size: 10px;
+  color: #991B1B;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.btn-danger {
+  background: #DC2626;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-family: var(--font-header);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-danger:hover {
+  background: #B91C1C;
+  transform: translateY(-1px);
 }
 </style>

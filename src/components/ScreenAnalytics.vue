@@ -64,6 +64,20 @@
             :transform="`rotate(${donutRotations.ps4} 80 80)`"
             stroke-linecap="round"
           />
+
+          <!-- PS3 Segment -->
+          <circle 
+            cx="80" 
+            cy="80" 
+            r="55" 
+            fill="transparent" 
+            stroke="#8B5CF6" 
+            stroke-width="18" 
+            :stroke-dasharray="circumference"
+            :stroke-dashoffset="donutOffsets.ps3"
+            :transform="`rotate(${donutRotations.ps3} 80 80)`"
+            stroke-linecap="round"
+          />
           
           <!-- Shop Segment -->
           <circle 
@@ -101,6 +115,13 @@
             </div>
           </div>
           <div class="legend-item">
+            <span class="legend-dot bg-purple"></span>
+            <div class="legend-info">
+              <span class="legend-name">PS3 Konsol</span>
+              <span class="legend-val">{{ formatCurrency(state.financials.streamAllocation.PS3 || 0) }} UZS ({{ donutPercentages.ps3 }}%)</span>
+            </div>
+          </div>
+          <div class="legend-item">
             <span class="legend-dot bg-orange"></span>
             <div class="legend-info">
               <span class="legend-name">Do'kon (Sotuv)</span>
@@ -111,84 +132,29 @@
       </div>
     </section>
 
-    <!-- Chart Section 2: Bar and Line Combo -->
+    <!-- Chart Section 2: Clean Weekly Stats -->
     <section class="analytics-section">
       <h2 class="section-title">Haftalik Daromad Tendensiyasi</h2>
       
-      <!-- SVG Bar-Line Combo Chart -->
-      <div class="combo-chart-container">
-        <svg viewBox="0 0 340 180" class="combo-svg">
-          <!-- Grid Lines -->
-          <line x1="30" y1="20" x2="330" y2="20" stroke="#F3F4F6" stroke-width="1" />
-          <line x1="30" y1="60" x2="330" y2="60" stroke="#F3F4F6" stroke-width="1" />
-          <line x1="30" y1="100" x2="330" y2="100" stroke="#F3F4F6" stroke-width="1" />
-          <line x1="30" y1="140" x2="330" y2="140" stroke="#E5E7EB" stroke-width="1" />
-
-          <!-- Bars for Console Revenue -->
-          <g v-for="(d, index) in state.financials.dailyHistory" :key="'bar-' + index">
-            <!-- Console Rev Bar (Emerald) -->
-            <rect 
-              :x="barPositionX(index)" 
-              :y="barPositionY(d.psRevenue)" 
-              width="14" 
-              :height="barHeight(d.psRevenue)" 
-              rx="4"
-              fill="url(#emerald-gradient)" 
-            />
-          </g>
-
-          <!-- Line for Shop Revenue (Orange) -->
-          <path 
-            :d="linePathData" 
-            fill="none" 
-            stroke="#F97316" 
-            stroke-width="3" 
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <!-- Data circles for Line Chart -->
-          <circle 
-            v-for="(d, index) in state.financials.dailyHistory" 
-            :key="'dot-' + index"
-            :cx="linePointX(index)" 
-            :cy="linePointY(d.shopRevenue)" 
-            r="4.5" 
-            fill="white" 
-            stroke="#F97316" 
-            stroke-width="2.5" 
-          />
-
-          <!-- X Axis Labels -->
-          <text 
-            v-for="(d, index) in state.financials.dailyHistory" 
-            :key="'lbl-' + index"
-            :x="linePointX(index)" 
-            y="160" 
-            text-anchor="middle" 
-            class="axis-label"
-          >
-            {{ d.day }}
-          </text>
-
-          <!-- Definitions for Gradients -->
-          <defs>
-            <linearGradient id="emerald-gradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="var(--accent-emerald)" />
-              <stop offset="100%" stop-color="#059669" stop-opacity="0.3" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        <!-- Chart Info Sub-Legend -->
-        <div class="combo-legend">
-          <div class="combo-legend-item">
-            <span class="bar-color-box"></span>
-            <span>Konsol daromadi (Bar)</span>
+      <div class="weekly-stats-list">
+        <div class="weekly-stats-header">
+          <span>Hafta kuni</span>
+          <div class="header-columns">
+            <span>Konsol daromadi</span>
+            <span>Do'kon sotuvi</span>
           </div>
-          <div class="combo-legend-item">
-            <span class="line-color-box"></span>
-            <span>Do'kon sotuvi (Line)</span>
+        </div>
+        <div v-for="(d, index) in state.financials.dailyHistory" :key="'day-' + index" class="weekly-row">
+          <div class="weekly-day">{{ d.day }}</div>
+          <div class="weekly-values">
+            <div class="val-pill console-val">
+              <span class="val-icon">🎮</span>
+              <span>{{ formatCurrency(d.psRevenue) }}</span>
+            </div>
+            <div class="val-pill shop-val">
+              <span class="val-icon">🛒</span>
+              <span>{{ formatCurrency(d.shopRevenue) }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -201,11 +167,11 @@
       <!-- Expense Input Rows -->
       <div class="expense-inputs-grid">
         <div class="expense-input-card">
-          <span class="expense-icon">💧</span>
+          <span class="expense-icon">🏦</span>
           <div class="expense-meta">
-            <span class="expense-name">Suv ta'minoti</span>
+            <span class="expense-name">Kredit (Bank)</span>
             <div class="expense-input-wrapper">
-              <input type="number" v-model.number="expenses.water" class="expense-field" />
+              <input type="number" v-model.number="expenses.credit" class="expense-field" />
               <span class="field-currency">UZS</span>
             </div>
           </div>
@@ -296,16 +262,18 @@ export default {
     }
 
     const donutPercentages = computed(() => {
-      const ps5Val = state.financials.streamAllocation.PS5
-      const ps4Val = state.financials.streamAllocation.PS4
-      const shopVal = state.financials.streamAllocation.Shop
-      const total = ps5Val + ps4Val + shopVal
+      const ps5Val = state.financials.streamAllocation.PS5 || 0
+      const ps4Val = state.financials.streamAllocation.PS4 || 0
+      const ps3Val = state.financials.streamAllocation.PS3 || 0
+      const shopVal = state.financials.streamAllocation.Shop || 0
+      const total = ps5Val + ps4Val + ps3Val + shopVal
 
-      if (total === 0) return { ps5: 33, ps4: 33, shop: 34 }
+      if (total === 0) return { ps5: 25, ps4: 25, ps3: 25, shop: 25 }
 
       return {
         ps5: Math.round((ps5Val / total) * 100),
         ps4: Math.round((ps4Val / total) * 100),
+        ps3: Math.round((ps3Val / total) * 100),
         shop: Math.round((shopVal / total) * 100)
       }
     })
@@ -314,11 +282,13 @@ export default {
       const p = donutPercentages.value
       const ps5Offset = circumference - (p.ps5 / 100) * circumference
       const ps4Offset = circumference - (p.ps4 / 100) * circumference
+      const ps3Offset = circumference - (p.ps3 / 100) * circumference
       const shopOffset = circumference - (p.shop / 100) * circumference
 
       return {
         ps5: ps5Offset,
         ps4: ps4Offset,
+        ps3: ps3Offset,
         shop: shopOffset
       }
     })
@@ -328,10 +298,12 @@ export default {
       // Start angles
       const ps5Angle = (p.ps5 / 100) * 360
       const ps4Angle = (p.ps4 / 100) * 360
+      const ps3Angle = (p.ps3 / 100) * 360
 
       return {
         ps4: -90 + ps5Angle,
-        shop: -90 + ps5Angle + ps4Angle
+        ps3: -90 + ps5Angle + ps4Angle,
+        shop: -90 + ps5Angle + ps4Angle + ps3Angle
       }
     })
 
@@ -377,15 +349,15 @@ export default {
 
     // Expenses state
     const expenses = reactive({
-      water: 35000,
-      electricity: 145000,
-      shopInventory: 90000,
-      communal: 55000,
-      other: 25000
+      credit: 0,
+      electricity: 0,
+      shopInventory: 0,
+      communal: 0,
+      other: 0
     })
 
     const totalExpenses = computed(() => {
-      return (expenses.water || 0) + 
+      return (expenses.credit || 0) + 
              (expenses.electricity || 0) + 
              (expenses.shopInventory || 0) + 
              (expenses.communal || 0) + 
@@ -404,12 +376,6 @@ export default {
       donutOffsets,
       donutRotations,
       formatCurrency,
-      barPositionX,
-      barPositionY,
-      barHeight,
-      linePointX,
-      linePointY,
-      linePathData,
       expenses,
       totalExpenses,
       netProfit
@@ -579,6 +545,7 @@ export default {
 
 .bg-emerald { background-color: var(--accent-emerald); }
 .bg-blue { background-color: var(--accent-blue); }
+.bg-purple { background-color: #8B5CF6; }
 .bg-orange { background-color: #F97316; }
 
 .legend-info {
@@ -597,51 +564,73 @@ export default {
   color: var(--text-secondary);
 }
 
-/* Combo Chart Container */
-.combo-chart-container {
+/* Weekly Stats Clean List */
+.weekly-stats-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.combo-svg {
-  width: 100%;
-  height: 140px;
-}
-
-.axis-label {
-  font-size: 8px;
-  font-weight: 500;
-  fill: var(--text-tertiary);
-}
-
-.combo-legend {
+.weekly-stats-header {
   display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 4px;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 9px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 4px;
 }
 
-.combo-legend-item {
+.header-columns {
+  display: flex;
+  gap: 20px;
+}
+
+.weekly-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #F9FAFB;
+}
+
+.weekly-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  width: 40px;
+}
+
+.weekly-values {
+  display: flex;
+  gap: 8px;
+}
+
+.val-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 9px;
-  color: var(--text-secondary);
-  font-weight: 500;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 85px;
 }
 
-.bar-color-box {
-  width: 12px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--accent-emerald);
+.console-val {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
 }
 
-.line-color-box {
-  width: 12px;
-  height: 2px;
-  background: #F97316;
+.shop-val {
+  background: rgba(249, 115, 22, 0.1);
+  color: #C2410C;
+}
+
+.val-icon {
+  font-size: 10px;
 }
 
 /* Expenses Calculator Section */
