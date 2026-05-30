@@ -9,7 +9,7 @@
     </div>
 
     <!-- Bottom Navigation -->
-    <nav class="bottom-nav shadow-premium-nav">
+    <nav class="bottom-nav">
       <button @click="activeScreen = 'home'" class="nav-item" :class="{ active: activeScreen === 'home' }">
         <div class="nav-icon-container">
           <svg class="nav-svg home-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -69,48 +69,47 @@ export default {
 </script>
 
 <style>
-/* App Root — Full screen production layout */
+/* ============================================
+   APP ROOT — Desktop: full width, Mobile: full screen
+   ============================================ */
 .app-root {
-  width: 100%;
   min-height: 100vh;
+  background: #FAF9F6;
   display: flex;
   flex-direction: column;
-  background: #FAF9F6;
-  max-width: 430px;
-  margin: 0 auto;
   position: relative;
 }
 
 .screen-content {
   flex: 1;
-  overflow-y: auto;
   padding-bottom: 80px;
+  overflow-y: auto;
 }
 
-/* Bottom Navigation Bar */
+/* ============================================
+   BOTTOM NAVIGATION — Desktop sidebar on wide screens
+   ============================================ */
 .bottom-nav {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 430px;
+  left: 0;
+  right: 0;
   height: 72px;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
   z-index: 999;
+  padding: 0 8px;
 }
 
-.shadow-premium-nav {
-  background: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.4) !important;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.05) !important;
-}
-
+/* ============================================
+   NAV ITEMS
+   ============================================ */
 .nav-item {
   background: none;
   border: none;
@@ -120,7 +119,7 @@ export default {
   justify-content: center;
   color: #8E929E;
   cursor: pointer;
-  padding: 8px 12px;
+  padding: 8px 20px;
   border-radius: 12px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 60px;
@@ -145,15 +144,18 @@ export default {
 }
 
 .nav-label {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   font-family: var(--font-header);
   letter-spacing: 0.1px;
   transition: all 0.3s ease;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
-.nav-item.active { color: #0072FF; }
+/* Active state */
+.nav-item.active {
+  color: #0072FF;
+}
 
 .nav-item.active .nav-icon-container {
   width: 44px;
@@ -163,7 +165,6 @@ export default {
   border-radius: 14px;
   transform: translateY(-18px) rotate(45deg);
   box-shadow: 0 8px 18px rgba(0, 114, 255, 0.35);
-  z-index: 1001;
 }
 
 .nav-item.active .nav-icon-container .nav-svg {
@@ -174,30 +175,105 @@ export default {
 
 .nav-item.active .nav-label {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(8px);
   pointer-events: none;
 }
 
-.nav-item.active .home-svg { animation: bounceSvgActive 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-.nav-item.active .shop-svg { animation: tiltSvgActive 0.6s ease; }
-.nav-item.active .analytics-svg { animation: growSvgActive 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+/* Nav SVG micro-animations */
+.nav-item.active .home-svg     { animation: bounceSvgActive 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.nav-item.active .shop-svg     { animation: tiltSvgActive 0.6s ease; }
+.nav-item.active .analytics-svg{ animation: growSvgActive 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .nav-item.active .settings-svg { animation: spinSvgActive 0.8s ease-out; }
 
 @keyframes bounceSvgActive {
   0%, 100% { transform: rotate(-45deg) translateY(0); }
-  50% { transform: rotate(-45deg) translateY(-4px); }
+  50%       { transform: rotate(-45deg) translateY(-4px); }
 }
 @keyframes tiltSvgActive {
   0%, 100% { transform: rotate(-45deg); }
-  30% { transform: rotate(-60deg); }
-  70% { transform: rotate(-30deg); }
+  30%      { transform: rotate(-60deg); }
+  70%      { transform: rotate(-30deg); }
 }
 @keyframes growSvgActive {
   0%, 100% { transform: rotate(-45deg) scale(1); }
-  50% { transform: rotate(-45deg) scaleY(1.25) scaleX(0.85); }
+  50%      { transform: rotate(-45deg) scaleY(1.25) scaleX(0.85); }
 }
 @keyframes spinSvgActive {
-  0% { transform: rotate(-45deg); }
+  0%   { transform: rotate(-45deg); }
   100% { transform: rotate(45deg); }
+}
+
+/* ============================================
+   DESKTOP — Nav adapts to wider screens
+   ============================================ */
+@media (min-width: 768px) {
+  .app-root {
+    max-width: 100%;
+  }
+
+  .bottom-nav {
+    height: 64px;
+    padding: 0 40px;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .nav-item {
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px 18px;
+    min-width: unset;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  .nav-item:hover {
+    background: rgba(0, 114, 255, 0.06);
+    color: #0072FF;
+  }
+
+  .nav-item:hover .nav-svg {
+    stroke: #0072FF;
+  }
+
+  /* On desktop, keep active item inline (no diamond elevation) */
+  .nav-item.active .nav-icon-container {
+    width: 22px;
+    height: 22px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .nav-item.active .nav-icon-container .nav-svg {
+    transform: none;
+    stroke: #0072FF !important;
+  }
+
+  .nav-item.active .nav-label {
+    opacity: 1;
+    transform: none;
+    color: #0072FF;
+    font-size: 12px;
+  }
+
+  .nav-item.active {
+    background: rgba(0, 114, 255, 0.08);
+    border-radius: 10px;
+  }
+
+  /* Remove animations on desktop */
+  .nav-item.active .home-svg,
+  .nav-item.active .shop-svg,
+  .nav-item.active .analytics-svg,
+  .nav-item.active .settings-svg {
+    animation: none;
+  }
+
+  .screen-content {
+    padding-bottom: 80px;
+  }
 }
 </style>
